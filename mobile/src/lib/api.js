@@ -4,9 +4,11 @@ import { Platform } from 'react-native';
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 let token = null;
+let sessionVersion = 0;
+export const authSession = () => sessionVersion;
 // shortcut: token kept in AsyncStorage; switch to expo-secure-store for a production build.
-export const loadToken = async () => { token = await AsyncStorage.getItem('token'); return token; };
-export const setToken = async (t) => { token = t; t ? await AsyncStorage.setItem('token', t) : await AsyncStorage.removeItem('token'); };
+export const loadToken = async () => { const stored = await AsyncStorage.getItem('token'); if (stored !== token) sessionVersion += 1; token = stored; return token; };
+export const setToken = async (t) => { if (token !== t) sessionVersion += 1; token = t; t ? await AsyncStorage.setItem('token', t) : await AsyncStorage.removeItem('token'); };
 
 export async function api(path, { method = 'GET', body, query, headers: extraHeaders = {} } = {}) {
   const qs = query ? `?${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== '' && v != null))}` : '';
@@ -26,10 +28,10 @@ export async function api(path, { method = 'GET', body, query, headers: extraHea
     throw e;
   }
   const json = await res.json().catch(() => ({}));
-  if (!res.ok || json.success === false) {
+  if (!res.ok || json.success !== true) {
     const details = json.error?.details?.map((d) => `${d.field}: ${d.message}`).join('\n');
-    const error = new Error([json.error?.message || 'Request failed', details].filter(Boolean).join('\n'));
-    error.status = res.status;
+    const error = new Error([json.error?.message || 'Unexpected API response. Check the API URL and server configuration.', details].filter(Boolean).join('\n'));
+    error.status = res.ok ? 502 : res.status;
     error.code = json.error?.code;
     error.idempotencyKey = idempotencyKey;
     throw error;

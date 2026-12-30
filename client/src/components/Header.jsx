@@ -234,7 +234,7 @@ export default function Header() {
               <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-ink-950" aria-hidden />
             </span>
             <span className="leading-none">
-              <span className="block text-lg">Nagri<span className="text-brand-700 dark:text-brand-500">Vanta</span></span>
+              <span className="block text-lg">Civi<span className="text-brand-700 dark:text-brand-500">Traq</span></span>
               <span className="mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500 sm:block dark:text-slate-400">Civic issues, resolved</span>
             </span>
           </Link>

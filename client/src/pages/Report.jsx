@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { CircleCheck, Copy, ImagePlus, LoaderCircle, LocateFixed, MapPin, Mic, MicOff, Share2, TriangleAlert, Video, X } from 'lucide-react';
 import { MapPicker } from '../components/Maps';
 import { ErrorBox, PageTitle, StatusBadge } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { useSpeech } from '../hooks/useSpeech';
 import { CATEGORY_HI } from '../i18n';
@@ -17,6 +18,7 @@ const DISTRICT_CITY = { Ghaziabad: 'Ghaziabad', 'Gautam Buddha Nagar': 'Noida', 
 
 export default function Report() {
   const { t, lang, lite, online } = usePrefs();
+  const { user } = useAuth();
   const location = useLocation();
   const draft = location.state?.draft;
   const [form, setForm] = useState(() => ({ ...EMPTY, ...(draft && { title: draft.title || '', description: draft.description || '', category: draft.category || 'auto' }) }));
@@ -139,9 +141,8 @@ export default function Report() {
     };
     const files = [...photos.map((p) => ({ field: 'images', file: p.file })), ...(video ? [{ field: 'videos', file: video }] : [])];
     if (!online) {
-      await queueReport(fields, files);
-      setDone({ offline: true });
-      setBusy(false);
+      try { await queueReport(user?.id, fields, files); setDone({ offline: true }); }
+      catch (err) { setError(err); } finally { setBusy(false); }
       return;
     }
     const fd = new FormData();
@@ -151,7 +152,10 @@ export default function Report() {
       const { data } = await api('/complaints', { method: 'POST', body: fd });
       setDone(data);
     } catch (err) {
-      if (err.status === 0 || err.status >= 500) { await queueReport(fields, files, err.idempotencyKey); setDone({ offline: true }); } else setError(err);
+      if (err.status === 0 || err.status >= 500) {
+        try { await queueReport(user?.id, fields, files, err.idempotencyKey); setDone({ offline: true }); }
+        catch (saveError) { setError(saveError); }
+      } else setError(err);
     } finally { setBusy(false); }
   };
 

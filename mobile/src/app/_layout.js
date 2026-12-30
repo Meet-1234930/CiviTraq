@@ -15,12 +15,15 @@ function OutboxSync() {
   const { t } = usePrefs();
   const [n, setN] = useState(0);
   useEffect(() => {
-    queuedCount().then(setN);
-    const off = onOutboxChange(setN);
+    const refresh = () => queuedCount(user?.id).then(setN).catch(() => {});
+    refresh();
+    const off = onOutboxChange(refresh);
     if (user?.role !== 'citizen') return off;
-    flushOutbox();
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && flushOutbox());
-    return () => { off(); sub.remove(); };
+    const sync = () => flushOutbox(user.id).catch(() => {});
+    sync();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && sync());
+    const interval = setInterval(sync, 30000);
+    return () => { off(); sub.remove(); clearInterval(interval); };
   }, [user]);
   if (!n) return null;
   return <View style={{ backgroundColor: '#fef3c7', padding: 8 }}><Text style={{ color: '#92400e', textAlign: 'center', fontWeight: '600' }}>{t('queued', n)}</Text></View>;

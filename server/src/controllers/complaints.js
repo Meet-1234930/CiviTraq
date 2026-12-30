@@ -53,10 +53,7 @@ export async function create(req, res) {
       return ok(res, toCitizenView(prior), null, 201);
     }
   }
-  const media = await saveMedia(req);
-  if ((input.lat == null || input.lng == null) && media.exif?.lat == null) {
-    throw badRequest('Location is required: share your location, pick it on the map, or attach a photo with GPS');
-  }
+  const media = await saveMedia(req, { requireLocation: input.lat == null && input.lng == null });
   let complaint;
   try {
     complaint = await createComplaint(input, req.user, media, { key, fingerprint });
@@ -178,9 +175,10 @@ export async function assign(req, res) {
   if (!ASSIGNABLE_FROM.includes(c.status)) throw badRequest(`Cannot assign a case that is "${STATUS_LABEL[c.status]}"`);
   const dept = await Department.findOne({ _id: body.departmentId, isActive: true });
   if (!dept) throw badRequest('Unknown department');
+  if (c.city && dept.city !== c.city) throw badRequest('Department must be in the complaint city');
   if (body.assignedTo) {
     const officer = await User.findOne({ _id: body.assignedTo, role: 'officer', isActive: true });
-    if (!officer) throw badRequest('Assignee must be an active officer');
+    if (!officer || String(officer.departmentId) !== String(dept._id)) throw badRequest('Assignee must be an active officer in the selected department');
   }
   const from = c.status;
   c.departmentId = dept._id;

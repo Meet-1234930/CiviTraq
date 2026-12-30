@@ -10,7 +10,7 @@ export const env = {
   mongoUri: process.env.MONGODB_URI,
   jwtSecret: process.env.JWT_SECRET || (isTest ? 'test-secret' : ''),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:8081').split(',').map((s) => s.trim()),
+  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:8081').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean),
   geminiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-flash-lite-latest',
   geminiFallbackModel: process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-flash-latest',

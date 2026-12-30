@@ -28,7 +28,7 @@ const login = async (email) => (await request(app).post('/api/v1/auth/login').se
 const as = (who) => ({ Authorization: `Bearer ${tokens[who]}` });
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryServer.create({ instance: { args: ['--nounixsocket'] } });
   await mongoose.connect(mongo.getUri('civitraq-test'));
   await seed({ log: () => {} });
   app = createApp();
@@ -99,6 +99,12 @@ test('full lifecycle: citizen -> admin -> officer -> verified resolve -> reopen 
   const img = await request(app).get(c.images[0]);
   assert.equal(img.status, 200);
   assert.equal(img.headers['content-type'], 'image/jpeg');
+  const suffix = await request(app).get(c.images[0]).set('Range', 'bytes=-999999');
+  assert.equal(suffix.status, 206);
+  assert.equal(suffix.body.length, img.body.length);
+  const invalidRange = await request(app).get(c.images[0]).set('Range', 'bytes=999999-');
+  assert.equal(invalidRange.status, 416);
+  assert.equal(invalidRange.headers['content-range'], `bytes */${img.body.length}`);
   assert.equal((await request(app).get(`/uploads/${'0'.repeat(32)}`)).status, 404);
 
   assert.equal((await request(app).get(`/api/v1/complaints/${c._id}`).set(as('c2'))).status, 404);
@@ -110,6 +116,10 @@ test('full lifecycle: citizen -> admin -> officer -> verified resolve -> reopen 
   const pwd = depts.find((d) => d.code === 'PWD');
   const officers = (await request(app).get('/api/v1/admin/users?role=officer').set(as('admin'))).body.data;
   const pwdOfficer = officers.find((o) => o.email === 'pwd.officer@civitraq.local');
+  const wrongOfficer = officers.find((o) => o.email === 'san.officer@civitraq.local');
+  assert.equal((await request(app).patch(`/api/v1/complaints/${c._id}/assign`).set(as('admin')).send({ departmentId: pwd._id, assignedTo: wrongOfficer.id })).status, 400);
+  const noidaDept = (await request(app).get('/api/v1/departments?city=Noida')).body.data[0];
+  assert.equal((await request(app).patch(`/api/v1/complaints/${c._id}/assign`).set(as('admin')).send({ departmentId: noidaDept._id })).status, 400);
   const assigned = await request(app).patch(`/api/v1/complaints/${c._id}/assign`).set(as('admin')).send({ departmentId: pwd._id, assignedTo: pwdOfficer.id });
   assert.equal(assigned.status, 200);
   assert.ok(assigned.body.data.sla.dueAt);
@@ -168,6 +178,21 @@ test('fake image is rejected and location is required', async () => {
   assert.equal(fake.status, 400);
   const noLoc = await request(app).post('/api/v1/complaints').set(as('c1')).send({ title: 'Garbage pile', description: 'Garbage everywhere on the road' });
   assert.equal(noLoc.status, 400);
+  for (const coords of [{ lat: 28 }, { lat: null, lng: null }, { lat: '', lng: '' }, { lat: false, lng: true }]) {
+    const invalid = await request(app).post('/api/v1/complaints').set(as('c1')).send({ title: 'Garbage pile', description: 'Garbage everywhere on the road', ...coords });
+    assert.equal(invalid.status, 400, JSON.stringify(coords));
+  }
+  const countBefore = await mongoose.connection.db.collection('uploads').countDocuments();
+  const noGps = await request(app).post('/api/v1/complaints').set(as('c1'))
+    .field('title', 'Garbage pile').field('description', 'Garbage everywhere on the road').attach('images', BEFORE, 'no-gps.jpg');
+  assert.equal(noGps.status, 400);
+  assert.equal(await mongoose.connection.db.collection('uploads').countDocuments(), countBefore);
+  const large = Buffer.concat([BEFORE, Buffer.alloc(2200000)]);
+  const oversized = await request(app).post('/api/v1/complaints').set(as('c1'))
+    .field('title', 'Garbage pile').field('description', 'Garbage everywhere on the road')
+    .field('lat','28.64').field('lng','77.36').attach('images', large, 'one.jpg').attach('images', large, 'two.jpg');
+  assert.equal(oversized.status, 400);
+  assert.equal(await mongoose.connection.db.collection('uploads').countDocuments(), countBefore);
 });
 
 test('smart routing auto-assigns confident reports to the least-loaded officer in the right city', async () => {

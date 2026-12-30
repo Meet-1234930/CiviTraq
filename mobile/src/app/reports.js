@@ -2,17 +2,19 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl } from 'react-native';
 import { Button, Card, ErrorText, Loading, Screen, StatusPill, T, Title } from '../components/ui';
+import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
 import { listQueued, onOutboxChange, removeQueued, retryQueued } from '../lib/outbox';
 
 export default function MyReports() {
+  const { user } = useAuth();
   const [items, setItems] = useState(null);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [queued, setQueued] = useState([]);
 
   const load = useCallback(() => api('/complaints/mine').then(({ data }) => { setItems(data); setError(null); }).catch(setError), []);
-  const loadQueued = useCallback(() => listQueued().then(setQueued), []);
+  const loadQueued = useCallback(() => listQueued(user?.id).then(setQueued), [user?.id]);
   useFocusEffect(useCallback(() => { load(); loadQueued(); return onOutboxChange(loadQueued); }, [load, loadQueued]));
 
   return (
@@ -23,8 +25,8 @@ export default function MyReports() {
         <Card key={item.id}>
           <T bold>{item.fields?.title || 'Untitled report'} · {item.failed ? 'Needs review' : 'Waiting to sync'}</T>
           {item.lastError && <T style={{ color: '#b91c1c' }}>{item.lastError}</T>}
-          <Button title="Try again" onPress={async () => { await retryQueued(item.id); await loadQueued(); }} />
-          <Button title="Remove from this device" onPress={async () => { await removeQueued(item.id); await loadQueued(); }} />
+          <Button title="Try again" onPress={async () => { await retryQueued(user?.id, item.id); await loadQueued(); }} />
+          <Button title="Remove from this device" onPress={async () => { await removeQueued(user?.id, item.id); await loadQueued(); }} />
         </Card>
       ))}
       <ErrorText error={error} />

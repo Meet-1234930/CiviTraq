@@ -46,6 +46,12 @@ export function createApp() {
   });
   // Keep the original endpoint and response shape for existing monitors.
   app.get('/health', (req, res) => res.json(healthPayload()));
+  app.use((req, res, next) => {
+    if (req.databaseUnavailable) {
+      return res.status(503).json({ success: false, error: { code: 'DB_UNAVAILABLE', message: 'Database temporarily unavailable. Please try again later.' }, requestId: res.locals.requestId });
+    }
+    next();
+  });
   app.get('/uploads/:key', serveUpload);
   app.get('/api/openapi.json', (req, res) => res.json(openApiSpec));
 

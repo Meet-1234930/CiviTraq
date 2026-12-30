@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { CategoryBadge, Empty, ErrorBox, PageTitle, Spinner, StatusBadge } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { api, imageUrl } from '../services/api';
 import { fmtDay } from '../utils/format';
@@ -9,18 +10,19 @@ import { listQueued, removeQueued, retryQueued } from '../utils/offlineQueue';
 
 export default function MyReports() {
   const { t } = usePrefs();
+  const { user } = useAuth();
   const [items, setItems] = useState(null);
   const [meta, setMeta] = useState({ page: 1, total: 0, limit: 20 });
   const [page, setPage] = useState(1);
   const [error, setError] = useState(null);
   const [queued, setQueued] = useState([]);
 
-  const refreshQueued = () => listQueued().then(setQueued);
+  const refreshQueued = () => listQueued(user?.id).then(setQueued);
   useEffect(() => {
     refreshQueued();
     window.addEventListener('outbox:changed', refreshQueued);
     return () => window.removeEventListener('outbox:changed', refreshQueued);
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     api('/complaints/mine', { query: { page } }).then(({ data, meta: m }) => { setItems(data); setMeta(m); }).catch(setError);
@@ -39,8 +41,8 @@ export default function MyReports() {
                 <p className="font-medium">{item.fields?.title || 'Untitled report'}</p>
                 {item.lastError && <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-300">Needs review: {item.lastError}</p>}
                 <div className="mt-3 flex gap-2">
-                  <button type="button" className="btn-secondary" onClick={async () => { await retryQueued(item.id); await refreshQueued(); }}>Try again</button>
-                  <button type="button" className="btn-ghost" onClick={async () => { await removeQueued(item.id); await refreshQueued(); }}>Remove</button>
+                  <button type="button" className="btn-secondary" onClick={async () => { await retryQueued(user?.id, item.id); await refreshQueued(); }}>Try again</button>
+                  <button type="button" className="btn-ghost" onClick={async () => { await removeQueued(user?.id, item.id); await refreshQueued(); }}>Remove</button>
                 </div>
               </li>
             ))}

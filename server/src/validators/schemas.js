@@ -4,7 +4,7 @@ import { env } from '../config/env.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 // multipart forms send numbers as strings
-const num = (min, max) => z.coerce.number().min(min).max(max);
+const num = (min, max) => z.preprocess((value) => typeof value === 'string' && value.trim() !== '' ? Number(value) : value, z.number().min(min).max(max));
 
 // "2026-10-28" means that local day (APP_TZ_OFFSET), not UTC midnight. endOfDay makes "to" inclusive.
 const dateParam = (endOfDay) => z.string().max(40).transform((s, ctx) => {
@@ -44,7 +44,7 @@ export const createComplaintSchema = z.strictObject({
   city: z.enum(CITY_NAMES).optional(),
   pincode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Pincode must be 6 digits').optional(),
   source: z.enum(['web', 'mobile', 'voice', 'chat']).optional(),
-});
+}).refine(({ lat, lng }) => (lat == null) === (lng == null), { message: 'Latitude and longitude must be provided together', path: ['lat'] });
 
 export const listQuerySchema = z.object({
   status: z.enum(STATUSES).optional(),

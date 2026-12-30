@@ -1,7 +1,7 @@
 // CiviTraq service worker: app-shell caching for offline / low-bandwidth use.
 // Pages: network first, cached shell as fallback. Static assets: cache first.
 // API calls are never cached (they need fresh, permission-checked data); offline reports go to the IndexedDB outbox.
-const CACHE = 'civitraq-v2';
+const CACHE = 'civitraq-v3';
 const SHELL = ['/', '/index.html', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
@@ -9,17 +9,17 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('civitraq-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || /^\/(api|uploads|health|open311)(?:\/|$)/.test(url.pathname)) return;
 
   if (request.mode === 'navigate') {
     e.respondWith(fetch(request).then((res) => {
-      caches.open(CACHE).then((c) => c.put('/index.html', res.clone()));
+      if (res.ok && res.headers.get('content-type')?.includes('text/html')) return caches.open(CACHE).then((c) => c.put('/index.html', res.clone())).then(() => res).catch(() => res);
       return res;
     }).catch(() => caches.match('/index.html')));
     return;
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
 
   if (url.pathname.startsWith('/assets/') || SHELL.includes(url.pathname)) {
     e.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((res) => {
-      if (res.ok) caches.open(CACHE).then((c) => c.put(request, res.clone()));
+      if (res.ok) return caches.open(CACHE).then((c) => c.put(request, res.clone())).then(() => res).catch(() => res);
       return res;
     })));
   }

@@ -41,6 +41,9 @@ jobs:
       - name: Run lint
         run: npm run lint
 
+      - name: Run frontend tests
+        run: npm test
+
       - name: Build frontend
         run: npm run build
 
@@ -88,6 +91,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run mobile outbox tests
+        run: npm test
 
       - name: Export Expo web application
         run: npx expo export --platform web

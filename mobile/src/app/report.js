@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { Button, Card, Chip, ErrorText, Field, Screen, StatusPill, T, Title } from '../components/ui';
+import { useAuth } from '../lib/auth';
 import { api, appendImage } from '../lib/api';
 import { queueReport } from '../lib/outbox';
 import { usePrefs } from '../lib/prefs';
@@ -12,6 +13,7 @@ const CATEGORIES = [['auto', 'AI ✨'], ['road', 'Road'], ['garbage', 'Garbage']
 
 export default function Report() {
   const { t } = usePrefs();
+  const { user } = useAuth();
   const draft = useLocalSearchParams();
   const [form, setForm] = useState({ title: draft.title || '', description: draft.description || '', category: draft.category || 'auto', ward: '', address: '' });
   const [wards, setWards] = useState([]);
@@ -75,10 +77,12 @@ export default function Report() {
       router.replace(`/complaint/${data._id}`);
     } catch (e) {
       if (e.network || e.status >= 500) {
-        await queueReport(fields, photos, e.idempotencyKey);
-        setNotice(t('savedOffline'));
-        setForm({ title: '', description: '', category: 'auto', ward: '', address: '' });
-        setPhotos([]);
+        try {
+          await queueReport(user?.id, fields, photos, e.idempotencyKey);
+          setNotice(t('savedOffline'));
+          setForm({ title: '', description: '', category: 'auto', ward: '', address: '' });
+          setPhotos([]);
+        } catch (saveError) { setError(saveError); }
       } else setError(e);
     } finally { setBusy(false); }
   };

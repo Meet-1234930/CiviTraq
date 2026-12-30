@@ -1,6 +1,7 @@
 ﻿import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import request from 'supertest';
+import handler from '../api/index.js';
 import { createApp } from '../src/app.js';
 
 const app = createApp();
@@ -91,4 +92,28 @@ test('Swagger UI stylesheet is served successfully', async () => {
 
   assert.equal(res.status, 200);
   assert.match(res.headers['content-type'], /text\/css/);
+});
+
+test('malformed JSON returns a structured client error', async () => {
+  const res = await request(app).post('/api/v1/auth/login').set('Content-Type', 'application/json').send('{');
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error.code, 'INVALID_BODY');
+});
+
+test('serverless liveness, docs and CORS preflight work without MongoDB', async () => {
+  const live = await request(handler).get('/health/live');
+  assert.equal(live.status, 200);
+  const docs = await request(handler).get('/api/openapi.json');
+  assert.equal(docs.status, 200);
+  const preflight = await request(handler).options('/api/v1/auth/login').set('Origin', ALLOWED_ORIGIN).set('Access-Control-Request-Method', 'POST');
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers['access-control-allow-origin'], ALLOWED_ORIGIN);
+});
+
+test('serverless database outages preserve API error and CORS headers', async () => {
+  const unavailable = await request(handler).get('/api/v1/departments').set('Origin', ALLOWED_ORIGIN);
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.body.error.code, 'DB_UNAVAILABLE');
+  assert.equal(unavailable.headers['access-control-allow-origin'], ALLOWED_ORIGIN);
+  assert.ok(unavailable.headers['x-request-id']);
 });

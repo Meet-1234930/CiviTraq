@@ -30,6 +30,8 @@ export function errorHandler(err, req, res, next) {
     status = 400; code = 'BAD_ID'; message = 'Invalid id';
   } else if (err.code === 11000) {
     status = 409; code = 'DUPLICATE'; message = 'Already exists';
+  } else if (err.type === 'entity.parse.failed') {
+    status = 400; code = 'INVALID_BODY'; message = 'Malformed request body';
   } else if (err.type === 'entity.too.large') {
     status = 413; code = 'TOO_LARGE'; message = 'Request body too large';
   }

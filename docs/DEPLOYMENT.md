@@ -137,3 +137,20 @@ Vercel does not reveal saved secret values as ordinary plaintext after they have
 - Use a documented admin-approved account recovery process for staff login issues.
 - Test changes in a separate environment before production.
 - Treat AI classification, priority and evidence checks as decision support, not automatic authority.
+
+## 9. Offline report ownership and troubleshooting
+
+Offline reports created after the account-isolation update are stored under the
+signed-in citizen's account and are retried only in that account's session.
+Older unowned drafts are retained locally but are not automatically sent or shown
+to another account, because their original owner cannot be established.
+
+If the recorded Vercel application URLs return `DEPLOYMENT_NOT_FOUND`, check
+the actual projects and their production domains in the authorized Vercel team,
+then update the API project's CORS allowlist and the web project's `VITE_API_URL`
+to the correct origins. Do not treat a deleted deployment as a healthy demo.
+
+For database-down troubleshooting, `/health/live` and the API specification
+remain available independently of MongoDB, while `/health/ready` reports
+dependency readiness. The browser receives a structured 503 (with CORS headers)
+on database-backed requests during an outage.

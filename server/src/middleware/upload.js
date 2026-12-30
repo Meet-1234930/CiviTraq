@@ -33,7 +33,11 @@ export function sniff(b) {
 const filesOf = (req) => (Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat());
 
 export function verifyMedia(req, res, next) {
-  for (const f of filesOf(req)) {
+  const files = filesOf(req);
+  if (files.reduce((bytes, f) => bytes + f.size, 0) > 4 * 1024 * 1024) {
+    throw badRequest('Combined attachments must be under 4 MB');
+  }
+  for (const f of files) {
     f.detectedType = sniff(f.buffer);
     if (!f.detectedType) throw badRequest('Uploaded file is not a valid image or video');
     if (f.fieldname !== 'videos' && !IMAGE_TYPES.includes(f.detectedType)) throw badRequest('Photos must be JPG, PNG or WEBP');
@@ -77,8 +81,9 @@ async function readExif(buffer) {
  * which also strips any other embedded metadata before the file becomes public.
  * Returns public URLs plus what the server learned from the files.
  */
-export async function saveMedia(req) {
+export async function saveMedia(req, { requireLocation = false } = {}) {
   const out = { images: [], videos: [], hashes: [], sha256: [], exif: null };
+  const prepared = [];
   for (const f of filesOf(req)) {
     const isVideo = f.fieldname === 'videos';
     let data = f.buffer;
@@ -96,6 +101,14 @@ export async function saveMedia(req) {
       }
     }
     const sha256 = createHash('sha256').update(data).digest('hex');
+    prepared.push({ isVideo, data, contentType, sha256, phash, exif });
+    if (!isVideo && !out.exif && (exif.takenAt || exif.lat != null)) out.exif = exif;
+    if (!isVideo && exif.lat != null && exif.lng != null && (out.exif?.lat == null || out.exif?.lng == null)) out.exif = exif;
+  }
+  if (requireLocation && (out.exif?.lat == null || out.exif?.lng == null)) {
+    throw badRequest('Location is required: share your location, pick it on the map, or attach a photo with GPS');
+  }
+  for (const { isVideo, data, contentType, sha256, phash, exif } of prepared) {
     const doc = await Upload.create({
       key: randomBytes(16).toString('hex'), data, contentType, kind: isVideo ? 'video' : 'image', size: data.length, sha256, phash, exif, uploadedBy: req.user?._id,
     });
@@ -104,7 +117,6 @@ export async function saveMedia(req) {
     else {
       out.images.push(url);
       out.hashes.push(phash);
-      if (!out.exif && (exif.takenAt || exif.lat != null)) out.exif = exif;
     }
     out.sha256.push(sha256);
   }
@@ -122,12 +134,13 @@ export async function serveUpload(req, res) {
   res.set({ 'Content-Type': doc.contentType, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes' });
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.get('range') || '');
   if (m) {
-    const start = m[1] ? Number(m[1]) : total - Number(m[2]);
+    const start = m[1] ? Number(m[1]) : Math.max(0, total - Number(m[2]));
     const end = m[1] && m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
-    if (start >= 0 && start <= end) {
+    if ((m[1] || m[2]) && start >= 0 && start <= end) {
       res.status(206).set('Content-Range', `bytes ${start}-${end}/${total}`);
       return res.send(doc.data.subarray(start, end + 1));
     }
+    return res.status(416).set('Content-Range', `bytes */${total}`).end();
   }
   return res.send(doc.data);
 }

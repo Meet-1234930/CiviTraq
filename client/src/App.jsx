@@ -31,12 +31,18 @@ function OutboxBanner() {
   const { user } = useAuth();
   const [queued, setQueued] = useState(0);
   useEffect(() => {
-    const refresh = () => queuedCount().then(setQueued);
+    const refresh = () => queuedCount(user?.id).then(setQueued);
     refresh();
     window.addEventListener('outbox:changed', refresh);
     return () => window.removeEventListener('outbox:changed', refresh);
-  }, []);
-  useEffect(() => { if (online && user?.role === 'citizen') flushQueue(); }, [online, user]);
+  }, [user?.id]);
+  useEffect(() => {
+    if (!online || user?.role !== 'citizen') return;
+    const sync = () => flushQueue(user.id).catch(() => {});
+    sync();
+    const interval = setInterval(sync, 30000);
+    return () => clearInterval(interval);
+  }, [online, user]);
   if (online && !queued) return null;
   return (
     <div role="status" className="border-b border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200">

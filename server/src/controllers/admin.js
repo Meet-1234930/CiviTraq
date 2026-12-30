@@ -7,12 +7,13 @@ import { CITIES, CITY_NAMES } from '../config/constants.js';
 import { openData, operationalMetrics, publicScorecard, toCsv } from '../services/analytics.js';
 import { riskAlerts } from '../services/risk.js';
 import { officerWorkload } from '../services/routing.js';
-import { badRequest, conflict, notFound, ok } from '../utils/http.js';
+import { badRequest, conflict, forbidden, notFound, ok } from '../utils/http.js';
 import { createStaffSchema, departmentSlaSchema, listQuerySchema } from '../validators/schemas.js';
 
 export async function analytics(req, res) {
   const q = listQuerySchema.pick({ from: true, to: true, departmentId: true, city: true }).parse(req.query);
   // officers only see their own department
+  if (req.user.role === 'officer' && !req.user.departmentId) throw forbidden('Officer has no department');
   const dept = req.user.role === 'officer' ? req.user.departmentId : q.departmentId;
   ok(res, await operationalMetrics({ from: q.from, to: q.to, city: q.city, departmentId: dept && new mongoose.Types.ObjectId(String(dept)) }));
 }
@@ -29,7 +30,7 @@ export async function createStaff(req, res) {
   if (await User.exists({ email })) throw conflict('Email already in use');
   if (body.role === 'officer' && !body.departmentId) throw badRequest('Officers need a department');
   const dept = body.departmentId && await Department.findById(body.departmentId);
-  if (body.departmentId && !dept) throw badRequest('Unknown department');
+  if (body.departmentId && !dept?.isActive) throw badRequest('Unknown department');
   const user = await User.create({ ...body, email, city: dept?.city, password: undefined, passwordHash: await bcrypt.hash(body.password, 12) });
   ok(res, user.toSafeJSON(), null, 201);
 }

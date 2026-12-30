@@ -24,8 +24,8 @@ export function AppHeader() {
     <SafeAreaView edges={['top']} style={{ backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.border }}>
       <View style={s.headerRow}>
         <Pressable onPress={() => router.replace('/')} accessibilityRole="link" accessibilityLabel="CiviTraq home" style={s.brand}>
-          <View style={[s.logo, { backgroundColor: c.brand }]}><Text style={{ color: c.brandText, fontWeight: '800' }}>N</Text></View>
-          <Text style={[s.brandText, { color: c.text }]}>Nagri<Text style={{ color: c.brand }}>Vanta</Text></Text>
+          <View style={[s.logo, { backgroundColor: c.brand }]}><Text style={{ color: c.brandText, fontWeight: '800' }}>C</Text></View>
+          <Text style={[s.brandText, { color: c.text }]}>Civi<Text style={{ color: c.brand }}>Traq</Text></Text>
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Pressable onPress={toggleLang} style={[s.iconBtn, { borderColor: c.border }]} accessibilityRole="button" accessibilityLabel={lang === 'en' ? 'हिंदी में देखें' : 'View in English'}>

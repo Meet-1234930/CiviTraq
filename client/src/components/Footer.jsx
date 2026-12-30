@@ -94,7 +94,7 @@ export default function Footer() {
         <div className="sm:col-span-2 lg:col-span-4">
           <Link to="/" className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 text-white"><MapPin className="h-5 w-5" aria-hidden /></span>
-            Nagri<span className="-ml-2.5 text-brand-700 dark:text-brand-500">Vanta</span>
+            Civi<span className="-ml-2.5 text-brand-700 dark:text-brand-500">Traq</span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t('footer.about')}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
