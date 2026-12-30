@@ -26,5 +26,14 @@ export const env = {
 };
 
 
-assertProductionSecurityConfig(env);
+// Evaluate production configuration without throwing during a serverless cold start.
+// Entrypoints that run jobs or listen for traffic still enforce the result.
+export const productionConfigError = (() => {
+  try {
+    assertProductionSecurityConfig(env);
+    return null;
+  } catch (error) {
+    return error;
+  }
+})();
 

@@ -1,7 +1,9 @@
-import { env } from './config/env.js';
+import { env, productionConfigError } from './config/env.js';
 import { connectDb } from './config/db.js';
 import { createApp } from './app.js';
 import { startSlaJob } from './jobs/sla.js';
+
+if (productionConfigError) throw productionConfigError;
 
 if (!env.jwtSecret || env.jwtSecret.startsWith('replace-')) {
   console.error('Set JWT_SECRET in server/.env (see .env.example)');

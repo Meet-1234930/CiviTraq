@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
-import { env } from '../src/config/env.js';
+import { env, productionConfigError } from '../src/config/env.js';
 import { connectDb } from '../src/config/db.js';
 import Complaint from '../src/models/Complaint.js';
 import ComplaintHistory from '../src/models/ComplaintHistory.js';
@@ -36,6 +36,7 @@ const DEPARTMENTS = [
 const FLOW = ['submitted', 'submitted', 'under_review', 'assigned', 'assigned', 'in_progress', 'resolved', 'resolved', 'closed', 'reopened'];
 
 export async function seed({ log = console.log } = {}) {
+  if (productionConfigError) throw productionConfigError;
   const data = JSON.parse(fs.readFileSync(new URL('../../data/civic_labelled_india.json', import.meta.url), 'utf8'));
   await Promise.all([Cache, Complaint, ComplaintHistory, Department, Feedback, Notification, Upload, User, Vote].map((m) => m.deleteMany({})));
   await Promise.all([Complaint, Department, Upload, Vote].map((m) => m.syncIndexes()));
@@ -130,6 +131,7 @@ export async function seed({ log = console.log } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (productionConfigError) throw productionConfigError;
   await connectDb(env.mongoUri);
   await seed();
   await mongoose.disconnect();

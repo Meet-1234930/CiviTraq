@@ -12,16 +12,18 @@ The repository contains separate Vercel configurations for the React web client 
 Recorded application endpoints:
 
 - Web: [https://civitraq-web.vercel.app](https://civitraq-web.vercel.app/)
-- API: [https://civitraq-api.vercel.app](https://civitraq-api.vercel.app/)
+- API origin: `https://civitraq-api.vercel.app` (opening its root in a browser redirects to the web app)
+- API liveness: [health/live](https://civitraq-api.vercel.app/health/live)
+- API readiness: [health/ready](https://civitraq-api.vercel.app/health/ready)
 - API docs: [https://civitraq-api.vercel.app/api/docs](https://civitraq-api.vercel.app/api/docs)
 
-These URLs are taken from the maintained deployment reference. Check the Vercel dashboard and health endpoints before announcing a new deployment or demo.
+The web URL is the public demo entry point. Check the Vercel dashboard and health endpoints before announcing a new deployment or demo.
 
 ## Browser-local web demo (no credentials)
 
 The current hosted web app can be built with `VITE_LOCAL_DEMO=true` or locally with `cd client && npm ci && npm run demo`. This selects a separate IndexedDB data store with sample citizen, officer, and administrator accounts (see README). The existing API-backed mode remains the default for ordinary builds. For a connected deployment, remove the local-demo setting, configure MongoDB and deploy both projects.
 
-This mode is intentionally not production authentication or a shared database. It never sends demo reports to the API, municipal services, or another device. Clearing browser site data removes records. Local triage, workflow, evidence attachment, tracking, notifications, local analytics, CSV/JSON export and account settings work on this browser; live India Post lookup, weather, Gemini, Open311, webhooks, scheduled server jobs and native mobile sync require the backend. Use fictional data and unique demo passwords. The separately deployed API is not ready without MongoDB.
+This mode is intentionally not production authentication or a shared database. It never sends demo reports to the API, municipal services, or another device. Clearing browser site data removes records. Local triage, workflow, evidence attachment, tracking, notifications, local analytics, CSV/JSON export and account settings work on this browser; live India Post lookup, weather, Gemini, Open311, webhooks, scheduled server jobs and native mobile sync require the backend. Use fictional data and unique demo passwords. The separately deployed API is not ready without MongoDB. Missing or invalid production configuration no longer crashes the serverless process: public documentation and liveness work independently, but data routes return HTTP 503 with `SERVICE_NOT_CONFIGURED`. No fallback signing secret or demo database is used by the API.
 
 ## 2. Create or configure the Vercel projects
 
@@ -40,7 +42,7 @@ Connect the GitHub repository to two separate Vercel projects:
 
 - Set the Root Directory to `server`.
 - Use the Node.js / Other framework configuration supported by the project setup.
-- The checked-in `server/vercel.json` routes requests to the serverless entry point `api/index.js`.
+- The checked-in `server/vercel.json` redirects only the root URL to the public web app and routes other requests to the serverless entry point `api/index.js`.
 - It includes the AI model and OpenAPI definition as function files.
 - The function max duration is configured as 60 seconds.
 - A cron entry is configured for `/api/v1/jobs/sla`; protect this endpoint with `CRON_SECRET`.
@@ -113,8 +115,8 @@ The web client uses the configured origin for its `/api/v1` requests and media U
 Deploy through the authorised Vercel project workflow. After each production deployment:
 
 1. Inspect the deployment status and build output in the Vercel dashboard.
-2. Check `https://YOUR_API_HOST/health`.
-3. Check `https://YOUR_API_HOST/health/ready` and confirm the database is up.
+2. Check `https://YOUR_API_HOST/health/live` (HTTP 200) and confirm that opening the API root redirects to the web app.
+3. For connected production, check `https://YOUR_API_HOST/health/ready` and confirm the database is up (HTTP 200). For browser-local demo only, HTTP 503 is expected until a real database is configured.
 4. Open `/api/docs` and `/api/openapi.json`.
 5. Open the web application and verify login and a resident flow using an approved test account.
 6. Verify the correct staff roles can access their queues and that role restrictions remain effective.
@@ -159,4 +161,4 @@ to the correct origins. Do not treat a deleted deployment as a healthy demo.
 For database-down troubleshooting, `/health/live` and the API specification
 remain available independently of MongoDB, while `/health/ready` reports
 dependency readiness. The browser receives a structured 503 (with CORS headers)
-on database-backed requests during an outage.
+on database-backed requests during an outage. If `SERVICE_NOT_CONFIGURED` is returned, set a valid `MONGODB_URI`, strong `JWT_SECRET`, and HTTPS `CORS_ORIGINS` in the API project, redeploy, then check readiness before disabling demo mode.

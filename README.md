@@ -53,13 +53,13 @@ The screenshot below is from the CiviTraq web application.
 | Resource | Link |
 | --- | --- |
 | Web application | [CiviTraq Web](https://civitraq-web.vercel.app/) |
-| Backend API | [CiviTraq API](https://civitraq-api.vercel.app/) |
+| API liveness | [API liveness](https://civitraq-api.vercel.app/health/live) |
+| API readiness | [API readiness](https://civitraq-api.vercel.app/health/ready) (requires MongoDB) |
 | Interactive Swagger docs | [API Documentation](https://civitraq-api.vercel.app/api/docs) |
 | OpenAPI JSON | [API specification](https://civitraq-api.vercel.app/api/openapi.json) |
-| Health endpoint | [API health](https://civitraq-api.vercel.app/health) |
 | Open311 service catalogue | [Open311 services](https://civitraq-api.vercel.app/open311/v2/services.json) |
 
-**Hosted browser-local demo:** the Vercel web app uses IndexedDB on the current browser, so no database credentials are required. Use only fictional test data. Reports, demo accounts and evidence remain on that browser; do not use this for real civic submissions or cross-device collaboration. The separately deployed API requires MongoDB configuration before it can serve real records. See [Deployment Guide](docs/DEPLOYMENT.md).
+**Hosted browser-local demo:** the Vercel web app uses IndexedDB on the current browser, so no database credentials are required. Use only fictional test data. Reports, demo accounts and evidence remain on that browser; do not use this for real civic submissions or cross-device collaboration. The separately deployed API requires MongoDB configuration before it can serve real records. Its root URL redirects to the web demo; API documentation and liveness remain available when the data service is not configured. Readiness and data routes report HTTP 503 until the required configuration and database are available. See [Deployment Guide](docs/DEPLOYMENT.md).
 
 **Hosted local-demo login:** use the sample accounts on the [sign-in page](https://civitraq-web.vercel.app/login) with the sample password below. They have no access to a real server or other browsers. To run this mode on your computer, run `cd client && npm ci && npm run demo`. No MongoDB or API key is needed.
 

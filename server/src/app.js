@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import rateLimit from 'express-rate-limit';
 import swaggerUi from 'swagger-ui-express';
-import { env } from './config/env.js';
+import { env, productionConfigError } from './config/env.js';
 import { errorHandler, notFoundHandler, requestId } from './middleware/error.js';
 import { serveUpload } from './middleware/upload.js';
 import { aiEnabled } from './services/ai.js';
@@ -24,6 +24,14 @@ export function createApp() {
   app.use(express.urlencoded({ extended: false, limit: '100kb' })); // Open311 clients post form data
   app.use(rateLimit({ windowMs: 60 * 1000, limit: env.isTest ? 10000 : 300, standardHeaders: 'draft-8', legacyHeaders: false }));
 
+  // Public discovery and diagnostics stay available even when the data service is not configured.
+  app.get('/', (req, res) => res.json({
+    name: 'CiviTraq API',
+    documentation: '/api/docs/',
+    liveness: '/health/live',
+    readiness: '/health/ready',
+  }));
+
   const healthPayload = () => ({
     status: 'ok',
     db: mongoose.connection.readyState === 1 ? 'up' : 'down',
@@ -36,7 +44,7 @@ export function createApp() {
   app.get('/health/ready', async (req, res) => {
     let database = 'down';
     try {
-      if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      if (!productionConfigError && mongoose.connection.readyState === 1 && mongoose.connection.db) {
         await mongoose.connection.db.admin().ping();
         database = 'up';
       }
@@ -46,13 +54,6 @@ export function createApp() {
   });
   // Keep the original endpoint and response shape for existing monitors.
   app.get('/health', (req, res) => res.json(healthPayload()));
-  app.use((req, res, next) => {
-    if (req.databaseUnavailable) {
-      return res.status(503).json({ success: false, error: { code: 'DB_UNAVAILABLE', message: 'Database temporarily unavailable. Please try again later.' }, requestId: res.locals.requestId });
-    }
-    next();
-  });
-  app.get('/uploads/:key', serveUpload);
   app.get('/api/openapi.json', (req, res) => res.json(openApiSpec));
 
   // Swagger UI needs inline initialization scripts; relax CSP only on documentation routes.
@@ -73,6 +74,18 @@ export function createApp() {
       customSiteTitle: 'CiviTraq API Documentation',
     }),
   );
+  // Fail closed before authentication, uploads, Open311 or any data/job handler.
+  // Do not return configuration values or validation details to clients.
+  app.use((req, res, next) => {
+    if (productionConfigError) {
+      return res.status(503).json({ success: false, error: { code: 'SERVICE_NOT_CONFIGURED', message: 'The API is not configured for live operation.' }, requestId: res.locals.requestId });
+    }
+    if (req.databaseUnavailable) {
+      return res.status(503).json({ success: false, error: { code: 'DB_UNAVAILABLE', message: 'Database temporarily unavailable. Please try again later.' }, requestId: res.locals.requestId });
+    }
+    next();
+  });
+  app.get('/uploads/:key', serveUpload);
   app.use('/api/v1', routes);
   app.use('/open311/v2', open311Router);
   app.use(notFoundHandler);
