@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { useSpeech } from '../hooks/useSpeech';
 import { CATEGORY_HI } from '../i18n';
-import { api } from '../services/api';
+import { api, LOCAL_DEMO } from '../services/api';
 import { CATEGORIES } from '../utils/format';
 import { MAX_BODY_BYTES, compressImage, readPhotoMeta } from '../utils/media';
 import { queueReport } from '../utils/offlineQueue';
@@ -140,7 +140,7 @@ export default function Report() {
       source,
     };
     const files = [...photos.map((p) => ({ field: 'images', file: p.file })), ...(video ? [{ field: 'videos', file: video }] : [])];
-    if (!online) {
+    if (!online && !LOCAL_DEMO) {
       try { await queueReport(user?.id, fields, files); setDone({ offline: true }); }
       catch (err) { setError(err); } finally { setBusy(false); }
       return;
@@ -152,7 +152,7 @@ export default function Report() {
       const { data } = await api('/complaints', { method: 'POST', body: fd });
       setDone(data);
     } catch (err) {
-      if (err.status === 0 || err.status >= 500) {
+      if (!LOCAL_DEMO && (err.status === 0 || err.status >= 500)) {
         try { await queueReport(user?.id, fields, files, err.idempotencyKey); setDone({ offline: true }); }
         catch (saveError) { setError(saveError); }
       } else setError(err);
@@ -166,7 +166,7 @@ export default function Report() {
     return (
       <div className="mx-auto max-w-lg card p-8 text-center">
         <CircleCheck className="mx-auto h-12 w-12 text-emerald-600" aria-hidden />
-        <h1 className="mt-4 text-2xl font-bold">{t('report.done')}</h1>
+        <h1 className="mt-4 text-2xl font-bold">{LOCAL_DEMO ? 'Report saved locally' : t('report.done')}</h1>
         {done.offline ? <p className="mt-3 text-slate-600 dark:text-slate-400">{t('report.savedOffline')}</p> : (
           <>
             <p className="mt-2 text-slate-600 dark:text-slate-400">{t('report.ref')}</p>
@@ -180,7 +180,7 @@ export default function Report() {
         )}
         <div className="mt-6 flex justify-center gap-3">
           {!done.offline && <Link to={`/complaints/${done._id}`} className="btn-primary">{t('report.track')}</Link>}
-          {!done.offline && <button type="button" className="btn-secondary" onClick={shareTrack}><Share2 className="h-4 w-4" aria-hidden />{linkCopied ? 'Link copied' : 'Share tracking link'}</button>}
+          {!done.offline && <button type="button" className="btn-secondary" onClick={shareTrack}><Share2 className="h-4 w-4" aria-hidden />{linkCopied ? 'Link copied' : LOCAL_DEMO ? 'Copy local tracking link' : 'Share tracking link'}</button>}
           <button type="button" className="btn-secondary" onClick={reset}>{t('report.another')}</button>
         </div>
       </div>

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ArrowRight, ArrowUp, CodeXml, Download, FileSpreadsheet, MapPin, Plus, Search, Smartphone, Webhook } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
-import { API_ORIGIN } from '../services/api';
+import { API_ORIGIN, LOCAL_DEMO, downloadLocalData } from '../services/api';
 
 const REPO = 'https://github.com/Meet-1234930/CiviTraq';
 
@@ -17,8 +17,9 @@ const RESOURCES = [['/how-it-works', 'nav.guide'], ['/faq', 'nav.faq'], ['/about
 
 // Live API status, checked once per page load.
 function useApiStatus() {
-  const [status, setStatus] = useState('checking');
+  const [status, setStatus] = useState(LOCAL_DEMO ? 'up' : 'checking');
   useEffect(() => {
+    if (LOCAL_DEMO) return undefined;
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
     fetch(`${API_ORIGIN}/health`, { signal: ctl.signal }).then((r) => r.json()).then((d) => setStatus(d.status === 'ok' ? 'up' : 'down')).catch(() => setStatus('down')).finally(() => clearTimeout(timer));
@@ -98,13 +99,13 @@ export default function Footer() {
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t('footer.about')}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <a href={`${API_ORIGIN}/health`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 dark:border-ink-700 dark:text-slate-300">
+            {LOCAL_DEMO ? <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-ink-700 dark:text-slate-300">Browser-local demo</span> : <a href={`${API_ORIGIN}/health`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 dark:border-ink-700 dark:text-slate-300">
               <span className="relative flex h-2 w-2">
                 {status === 'up' && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
                 <span className={`relative inline-flex h-2 w-2 rounded-full ${dot}`} />
               </span>
               {t(status === 'up' ? 'ftr.online' : status === 'down' ? 'ftr.offline' : 'ftr.checking')}
-            </a>
+            </a>}
             <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 dark:bg-ink-800 dark:text-slate-300">{t('ftr.made')}</span>
           </div>
         </div>
@@ -121,9 +122,13 @@ export default function Footer() {
         </div>
         <div className="lg:col-span-2">
           <Col title={t('footer.data')}>
+            {LOCAL_DEMO ? <>
+            <li><button className={linkCls} onClick={() => downloadLocalData('csv').catch((e) => window.alert(e.message))}><FileSpreadsheet className="h-4 w-4 opacity-60" aria-hidden />Local CSV</button></li>
+            <li><button className={linkCls} onClick={() => downloadLocalData('json').catch((e) => window.alert(e.message))}><FileSpreadsheet className="h-4 w-4 opacity-60" aria-hidden />Local JSON</button></li>
+            </> : <>
             <li><a className={linkCls} href={`${API_ORIGIN}/api/v1/public/open-data.csv`}><FileSpreadsheet className="h-4 w-4 opacity-60" aria-hidden />Open data CSV</a></li>
             <li><a className={linkCls} href={`${API_ORIGIN}/api/v1/public/open-data.json`} target="_blank" rel="noreferrer"><FileSpreadsheet className="h-4 w-4 opacity-60" aria-hidden />Open data JSON</a></li>
-            <li><a className={linkCls} href={`${API_ORIGIN}/open311/v2/services.json`} target="_blank" rel="noreferrer"><Webhook className="h-4 w-4 opacity-60" aria-hidden />Open311 API</a></li>
+            <li><a className={linkCls} href={`${API_ORIGIN}/open311/v2/services.json`} target="_blank" rel="noreferrer"><Webhook className="h-4 w-4 opacity-60" aria-hidden />Open311 API</a></li></>}
             <li><a className={linkCls} href={REPO} target="_blank" rel="noreferrer"><CodeXml className="h-4 w-4 opacity-60" aria-hidden />{t('ftr.source')}</a></li>
           </Col>
         </div>

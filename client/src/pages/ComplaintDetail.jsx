@@ -4,7 +4,7 @@ import { ArrowLeft, Clock, Lock, MapPin, ShieldAlert, ShieldCheck, Sparkles, Sta
 import { PointsMap } from '../components/Maps';
 import { CategoryBadge, ErrorBox, PriorityBadge, Spinner, StatusBadge } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { api, imageUrl } from '../services/api';
+import { api, imageUrl, LOCAL_DEMO } from '../services/api';
 import { ACTION_LABEL, CATEGORIES, STATUS, categoryLabel, fmtDate, timeLeft } from '../utils/format';
 
 function Section({ title, children, icon: Icon }) {
@@ -319,7 +319,7 @@ export default function ComplaintDetail() {
           <Section title="Timeline">
             <p className={`mb-4 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${d.integrity?.intact ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200'}`}>
               {d.integrity?.intact ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden />}
-              {d.integrity?.intact ? `Tamper-evident record intact (${d.integrity.entries} hash-chained entries)` : 'Audit record altered: integrity check failed'}
+              {d.integrity?.intact ? LOCAL_DEMO ? `Local history check passed (${d.integrity.entries} entries; not a trusted audit)` : `Tamper-evident record intact (${d.integrity.entries} hash-chained entries)` : 'Audit record altered: integrity check failed'}
             </p>
             <Timeline history={d.history} />
           </Section>

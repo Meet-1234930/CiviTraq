@@ -18,8 +18,8 @@
 </p>
 
 <p align="center">
-  <a href="https://civitraq-web-topaz.vercel.app/"><strong>Live Web App</strong></a> ·
-  <a href="https://civitraq-api-iota.vercel.app/api/docs"><strong>API Docs</strong></a> ·
+  <a href="https://civitraq-web.vercel.app/"><strong>Live Web App</strong></a> ·
+  <a href="https://civitraq-api.vercel.app/api/docs"><strong>API Docs</strong></a> ·
   <a href="docs/DEMO_GUIDE.md"><strong>Demo Guide</strong></a> ·
   <a href="docs/ARCHITECTURE.md"><strong>Architecture</strong></a>
 </p>
@@ -45,27 +45,27 @@ The screenshot below is from the CiviTraq web application.
 </p>
 
 <p align="center">
-  <a href="https://civitraq-web-topaz.vercel.app/">Open the live application</a>
+  <a href="https://civitraq-web.vercel.app/">Open the live application</a>
 </p>
 
 ## Live demo and developer links
 
 | Resource | Link |
 | --- | --- |
-| Web application | [CiviTraq Web](https://civitraq-web-topaz.vercel.app/) |
-| Backend API | [CiviTraq API](https://civitraq-api-iota.vercel.app/) |
-| Interactive Swagger docs | [API Documentation](https://civitraq-api-iota.vercel.app/api/docs) |
-| OpenAPI JSON | [API specification](https://civitraq-api-iota.vercel.app/api/openapi.json) |
-| Health endpoint | [API health](https://civitraq-api-iota.vercel.app/health) |
-| Open311 service catalogue | [Open311 services](https://civitraq-api-iota.vercel.app/open311/v2/services.json) |
+| Web application | [CiviTraq Web](https://civitraq-web.vercel.app/) |
+| Backend API | [CiviTraq API](https://civitraq-api.vercel.app/) |
+| Interactive Swagger docs | [API Documentation](https://civitraq-api.vercel.app/api/docs) |
+| OpenAPI JSON | [API specification](https://civitraq-api.vercel.app/api/openapi.json) |
+| Health endpoint | [API health](https://civitraq-api.vercel.app/health) |
+| Open311 service catalogue | [Open311 services](https://civitraq-api.vercel.app/open311/v2/services.json) |
 
-These are the deployment URLs recorded for the project. Check the health endpoint and sign-in flow before a live presentation; a published URL does not guarantee current service or demo-account availability.
+**Hosted browser-local demo:** the Vercel web app uses IndexedDB on the current browser, so no database credentials are required. Use only fictional test data. Reports, demo accounts and evidence remain on that browser; do not use this for real civic submissions or cross-device collaboration. The separately deployed API requires MongoDB configuration before it can serve real records. See [Deployment Guide](docs/DEPLOYMENT.md).
 
-**Hosted demo login:** [Open the sign-in page](https://civitraq-web-topaz.vercel.app/login). The production environment has separately provisioned staff accounts. Their temporary passwords are not published here because they are private, may have been rotated, and must be distributed only to authorised demo participants. If a hosted login fails, request an admin-approved password reset. The local demo password below does not work on production.
+**Hosted local-demo login:** use the sample accounts on the [sign-in page](https://civitraq-web.vercel.app/login) with the sample password below. They have no access to a real server or other browsers. To run this mode on your computer, run `cd client && npm ci && npm run demo`. No MongoDB or API key is needed.
 
 ### Local demo IDs and password
 
-Run the backend using `npm run demo` first. The local in-memory seed creates the following sample accounts. **The password for every account in this table is `Demo@12345`.**
+The hosted browser-local demo provides these sample accounts automatically. For the separate full-stack local demo, run the backend using `npm run demo` first. **The password for every account in this table is `Demo@12345`.**
 
 | Role | Local demo login email | Password |
 | --- | --- | --- |
@@ -308,7 +308,7 @@ The application API is mounted under `/api/v1`.
 
 Open311 GeoReport v2-compatible endpoints are mounted at `/open311/v2`.
 
-For methods, access requirements, payload examples, and the complete route catalogue, see [API Documentation](docs/API_DOCUMENTATION.md) or open the [interactive Swagger UI](https://civitraq-api-iota.vercel.app/api/docs).
+For methods, access requirements, payload examples, and the complete route catalogue, see [API Documentation](docs/API_DOCUMENTATION.md) or open the [interactive Swagger UI](https://civitraq-api.vercel.app/api/docs).
 
 ## Documentation
 

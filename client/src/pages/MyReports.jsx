@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { CategoryBadge, Empty, ErrorBox, PageTitle, Spinner, StatusBadge } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
-import { api, imageUrl } from '../services/api';
+import { api, imageUrl, LOCAL_DEMO } from '../services/api';
 import { fmtDay } from '../utils/format';
 import { listQueued, removeQueued, retryQueued } from '../utils/offlineQueue';
 
@@ -17,7 +17,7 @@ export default function MyReports() {
   const [error, setError] = useState(null);
   const [queued, setQueued] = useState([]);
 
-  const refreshQueued = () => listQueued(user?.id).then(setQueued);
+  const refreshQueued = () => LOCAL_DEMO ? Promise.resolve() : listQueued(user?.id).then(setQueued);
   useEffect(() => {
     refreshQueued();
     window.addEventListener('outbox:changed', refreshQueued);

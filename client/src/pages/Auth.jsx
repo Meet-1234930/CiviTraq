@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ErrorBox } from '../components/ui';
+import { LOCAL_DEMO } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const home = (role) => (role === 'citizen' ? '/my-reports' : '/queue');
@@ -36,7 +37,7 @@ export function Login() {
   };
 
   return (
-    <AuthCard title="Sign in" subtitle="Track your reports or manage your queue.">
+    <AuthCard title="Sign in" subtitle={LOCAL_DEMO ? 'Use sample accounts or your own local demo account. Do not use a real password.' : 'Track your reports or manage your queue.'}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <ErrorBox error={error} />
         <div>
@@ -50,9 +51,9 @@ export function Login() {
         <button className="btn-primary w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
       <p className="mt-4 text-center text-sm">New here? <Link to="/register" className="font-semibold text-brand-700 dark:text-brand-500">Create an account</Link></p>
-      {import.meta.env.DEV && (
+      {(LOCAL_DEMO || import.meta.env.DEV) && (
         <details className="mt-6 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-ink-800 dark:text-slate-300">
-          <summary className="cursor-pointer font-semibold">Local demo accounts (after running the seed)</summary>
+          <summary className="cursor-pointer font-semibold">{LOCAL_DEMO ? 'Sample accounts (browser-local)' : 'Local demo accounts (after running the seed)'}</summary>
           <p className="mt-2">Password for all: <code>Demo@12345</code></p>
           <ul className="mt-1 space-y-0.5">
             <li>Admin: admin@civitraq.local</li>
@@ -83,7 +84,7 @@ export function Register() {
   };
 
   return (
-    <AuthCard title="Create your account" subtitle="Citizens can report issues and follow every step to resolution.">
+    <AuthCard title="Create your account" subtitle={LOCAL_DEMO ? "Use a fictional name/email and a password you do not use elsewhere. Account stays on this device." : "Citizens can report issues and follow every step to resolution."}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <ErrorBox error={error} />
         <div>

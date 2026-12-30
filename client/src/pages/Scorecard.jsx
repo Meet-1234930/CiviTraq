@@ -4,7 +4,7 @@ import { HBar } from '../components/Charts';
 import { CityFilter, HotspotTable, RiskAlerts } from '../components/Insights';
 import { PointsMap } from '../components/Maps';
 import { ErrorBox, PageTitle, Spinner } from '../components/ui';
-import { API_ORIGIN, api } from '../services/api';
+import { API_ORIGIN, api, LOCAL_DEMO, downloadLocalData } from '../services/api';
 import { categoryLabel, fmtDate } from '../utils/format';
 
 export default function Scorecard() {
@@ -18,12 +18,16 @@ export default function Scorecard() {
     <>
       <PageTitle
         title="Public transparency dashboard"
-        subtitle="Aggregate, privacy-safe numbers anyone can check. No personal details are published."
+        subtitle={LOCAL_DEMO ? "Aggregate demo reports saved in this browser. Not a live government dashboard." : "Aggregate, privacy-safe numbers anyone can check. No personal details are published."}
         actions={(
           <div className="flex flex-wrap items-end gap-2">
             <CityFilter value={city} onChange={setCity} />
+            {LOCAL_DEMO ? <>
+            <button className="btn-secondary" onClick={() => downloadLocalData('csv', city).catch(setError)}><Download className="h-4 w-4" aria-hidden /> CSV</button>
+            <button className="btn-secondary" onClick={() => downloadLocalData('json', city).catch(setError)}><Download className="h-4 w-4" aria-hidden /> JSON</button>
+            </> : <>
             <a className="btn-secondary" href={`${API_ORIGIN}/api/v1/public/open-data.csv${q}`}><Download className="h-4 w-4" aria-hidden /> CSV</a>
-            <a className="btn-secondary" href={`${API_ORIGIN}/api/v1/public/open-data.json${q}`} target="_blank" rel="noreferrer"><Download className="h-4 w-4" aria-hidden /> JSON</a>
+            <a className="btn-secondary" href={`${API_ORIGIN}/api/v1/public/open-data.json${q}`} target="_blank" rel="noreferrer"><Download className="h-4 w-4" aria-hidden /> JSON</a></>}
           </div>
         )}
       />
@@ -78,7 +82,7 @@ export default function Scorecard() {
             <h2 className="mb-3 font-semibold">Recurring hotspots (90 days)</h2>
             <HotspotTable hotspots={d.hotspots} />
           </section>
-          <section className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
+          {!LOCAL_DEMO && <section className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
             <Plug className="h-8 w-8 shrink-0 text-brand-700 dark:text-brand-500" aria-hidden />
             <div className="text-sm">
               <p className="font-semibold">Integration for other government systems</p>
@@ -87,7 +91,7 @@ export default function Scorecard() {
                 signed webhooks for status changes, and open data under CC BY 4.0.
               </p>
             </div>
-          </section>
+          </section>}
           <p className="text-xs text-slate-500">Resolved = resolved or closed. Overdue = still open after its SLA due date. Median fix time = submission to resolution. Demo data is synthetic.</p>
         </div>
       )}

@@ -11,11 +11,17 @@ The repository contains separate Vercel configurations for the React web client 
 
 Recorded application endpoints:
 
-- Web: [https://civitraq-web-topaz.vercel.app](https://civitraq-web-topaz.vercel.app/)
-- API: [https://civitraq-api-iota.vercel.app](https://civitraq-api-iota.vercel.app/)
-- API docs: [https://civitraq-api-iota.vercel.app/api/docs](https://civitraq-api-iota.vercel.app/api/docs)
+- Web: [https://civitraq-web.vercel.app](https://civitraq-web.vercel.app/)
+- API: [https://civitraq-api.vercel.app](https://civitraq-api.vercel.app/)
+- API docs: [https://civitraq-api.vercel.app/api/docs](https://civitraq-api.vercel.app/api/docs)
 
 These URLs are taken from the maintained deployment reference. Check the Vercel dashboard and health endpoints before announcing a new deployment or demo.
+
+## Browser-local web demo (no credentials)
+
+The current hosted web app can be built with `VITE_LOCAL_DEMO=true` or locally with `cd client && npm ci && npm run demo`. This selects a separate IndexedDB data store with sample citizen, officer, and administrator accounts (see README). The existing API-backed mode remains the default for ordinary builds. For a connected deployment, remove the local-demo setting, configure MongoDB and deploy both projects.
+
+This mode is intentionally not production authentication or a shared database. It never sends demo reports to the API, municipal services, or another device. Clearing browser site data removes records. Local triage, workflow, evidence attachment, tracking, notifications, local analytics, CSV/JSON export and account settings work on this browser; live India Post lookup, weather, Gemini, Open311, webhooks, scheduled server jobs and native mobile sync require the backend. Use fictional data and unique demo passwords. The separately deployed API is not ready without MongoDB.
 
 ## 2. Create or configure the Vercel projects
 
@@ -27,7 +33,7 @@ Connect the GitHub repository to two separate Vercel projects:
 - Use the Vite framework preset or the detected Vite build settings.
 - Build command: `npm run build`.
 - Output directory: `dist`.
-- Add `VITE_API_URL` as an environment variable for the Production environment. Its value must be the API origin, for example `https://civitraq-api-iota.vercel.app`.
+- Add `VITE_API_URL` as an environment variable for the Production environment. Its value must be the API origin, for example `https://civitraq-api.vercel.app`.
 - The checked-in `client/vercel.json` rewrites application routes to `index.html` for SPA navigation.
 
 ### API project
@@ -75,7 +81,7 @@ The API's production configuration check enforces:
 Example origin value (replace with the real web origin for the deployment):
 
 ```env
-CORS_ORIGINS=https://civitraq-web-topaz.vercel.app
+CORS_ORIGINS=https://civitraq-web.vercel.app
 ```
 
 Do not add trailing paths to allowed origins. Use the origin only.
@@ -95,7 +101,7 @@ Never place the actual MongoDB URI, database password, or an exported database s
 The web client reads:
 
 ```env
-VITE_API_URL=https://civitraq-api-iota.vercel.app
+VITE_API_URL=https://civitraq-api.vercel.app
 ```
 
 Vite embeds `VITE_*` variables in the built client. Do not place secrets in `VITE_*` variables; they are public to users of the browser application.

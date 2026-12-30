@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --experimental-test-module-mocks --test tests/*.test.js"
+    "test": "node --experimental-test-module-mocks --test tests/*.test.js",
+    "demo": "vite --mode local-demo",
+    "build:demo": "vite build --mode local-demo"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-devanagari": "^5.3.0",

@@ -5,6 +5,7 @@ import Assistant from './components/Assistant';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import { Spinner } from './components/ui';
+import { LOCAL_DEMO } from './services/api';
 import { useAuth } from './context/AuthContext';
 import { usePrefs } from './context/PrefsContext';
 import { flushQueue, queuedCount } from './utils/offlineQueue';
@@ -61,7 +62,10 @@ function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <OutboxBanner />
+      {LOCAL_DEMO && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/70 dark:text-amber-100">
+        Local demo · saved only in this browser. Use synthetic data; nothing is sent to municipal services or synced to other devices.
+      </div>}
+      {!LOCAL_DEMO && <OutboxBanner />}
       <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
         {/* keyed by route so each page enters with a short, calm transition */}
         <div key={pathname} className="animate-page"><Suspense fallback={<Spinner />}><Outlet /></Suspense></div>

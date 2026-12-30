@@ -7,12 +7,12 @@ This is a developer-oriented route guide based on the Express route declarations
 | Environment | Base URL |
 | --- | --- |
 | Local | `http://localhost:5000` |
-| Recorded production API | `https://civitraq-api-iota.vercel.app` |
+| API deployment (requires MongoDB configuration) | `https://civitraq-api.vercel.app` |
 
 All application endpoints are under `/api/v1`, except health, upload serving, and Open311 routes.
 
-- [Interactive Swagger UI](https://civitraq-api-iota.vercel.app/api/docs)
-- [OpenAPI JSON](https://civitraq-api-iota.vercel.app/api/openapi.json)
+- [Interactive Swagger UI](https://civitraq-api.vercel.app/api/docs)
+- [OpenAPI JSON](https://civitraq-api.vercel.app/api/openapi.json)
 - [OpenAPI YAML in this repository](../server/src/config/openapi.yaml)
 
 Hosted endpoints are documented configuration values, not a live availability guarantee. Check the health endpoints before a presentation.

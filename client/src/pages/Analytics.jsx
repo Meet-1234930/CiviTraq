@@ -4,7 +4,7 @@ import { CityFilter, HotspotTable, RiskAlerts } from '../components/Insights';
 import { PointsMap } from '../components/Maps';
 import { ErrorBox, PageTitle, Spinner, Stat } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
+import { api, LOCAL_DEMO } from '../services/api';
 import { STATUS, categoryLabel } from '../utils/format';
 
 const toBars = (obj, label = (k) => k) => Object.entries(obj || {}).map(([k, v]) => ({ name: label(k), value: v })).sort((a, b) => b.value - a.value);
@@ -24,7 +24,7 @@ export default function Analytics() {
     <>
       <PageTitle
         title="Operations analytics"
-        subtitle="Computed on the server from case records. Definitions below each metric."
+        subtitle={LOCAL_DEMO ? "Computed from this browser’s local case records. Not live municipal analytics." : "Computed on the server from case records. Definitions below each metric."}
         actions={(
           <div className="flex flex-wrap items-end gap-2">
             {user.role === 'admin' && <CityFilter value={range.city} onChange={(city) => setRange({ ...range, city })} />}
